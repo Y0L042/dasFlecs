@@ -36,6 +36,7 @@ if /i "%CMD%"=="run"   goto :cmd_run
 if /i "%CMD%"=="test"  goto :cmd_test
 if /i "%CMD%"=="fmt"   goto :cmd_fmt
 if /i "%CMD%"=="examples" goto :cmd_examples
+if /i "%CMD%"=="gen-docs" goto :cmd_gen_docs
 echo Unknown command: %CMD%
 call :print_usage
 exit /b 1
@@ -54,10 +55,12 @@ echo   build              Fetch flecs and build _build\Release\dasModuleFlecsGen
 echo   run [script.das]   Run a script with dasFlecs loaded (default: dasFlecs\examples\hello_flecs.das)
 echo   test               Run the tests\ suites
 echo   examples [filter]  Run dasFlecs\examples\^<category^>\*.das and compare with their // Output: blocks
+echo   gen-docs [--check] Check docs\gen\snippets, then regenerate docs\cheatsheet.html from the built module
+echo                      With --check, fail if the committed page is out of date instead of writing it
 echo   fmt [--verify]     Format the .das sources in place; with --verify, only report differences
 echo   help               Show this help message
 echo.
-echo After a flecs update: gen, build, test.
+echo After a flecs update: gen, build, test, gen-docs.
 exit /b 0
 
 :find_vs_cmake
@@ -121,5 +124,17 @@ exit /b %errorlevel%
 exit /b %errorlevel%
 
 :cmd_fmt
-"%DASLANG%" "%DASLANG_DIR%\utils\das-fmt\dasfmt.das" -- --path "%DASFLECS_DIR%\flecs" --path "%DASFLECS_DIR%\bind" --path "%DASFLECS_DIR%\examples" --path "%SCRIPT_DIR%\tests" --path "%SCRIPT_DIR%\tools" --exclude-mask flecs/flecs_cpp.das %REST%
+"%DASLANG%" "%DASLANG_DIR%\utils\das-fmt\dasfmt.das" -- --path "%DASFLECS_DIR%\flecs" --path "%DASFLECS_DIR%\bind" --path "%DASFLECS_DIR%\examples" --path "%SCRIPT_DIR%\tests" --path "%SCRIPT_DIR%\tools" --path "%SCRIPT_DIR%\docs\gen" --exclude-mask flecs/flecs_cpp.das %REST%
+exit /b %errorlevel%
+
+:cmd_gen_docs
+set "DOCS_FLECS_SRC=%FLECS_DIR%"
+if not defined DOCS_FLECS_SRC set "DOCS_FLECS_SRC=%BUILD_DIR%\_deps\flecs-src"
+if not exist "%DOCS_FLECS_SRC%\include\flecs.h" (
+    echo ERROR: %DOCS_FLECS_SRC%\include\flecs.h not found. Run build first, or set FLECS_DIR.
+    exit /b 1
+)
+rem the examples on the page must run and print what their // Output: blocks say
+"%DASLANG%" "%SCRIPT_DIR%\tools\check_examples.das" -- --root "%SCRIPT_DIR%" --daslang "%DASLANG%" --dir "%SCRIPT_DIR%\docs\gen\snippets" || exit /b 1
+"%DASLANG%" -load_module "%SCRIPT_DIR%" "%SCRIPT_DIR%\docs\gen\gen_cheatsheet.das" -- --root "%SCRIPT_DIR%" --flecs-src "%DOCS_FLECS_SRC%" %REST%
 exit /b %errorlevel%

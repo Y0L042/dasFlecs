@@ -37,6 +37,11 @@ The same program can be written against the plain C API (`ecs_init`, `ecs_system
 `ecs_field`, ...). The 88 ports of the flecs C examples in `dasFlecs/examples/<category>/`
 use that API.
 
+**Cheatsheet:** [`docs/cheatsheet.html`](docs/cheatsheet.html) is a one-page reference. It explains
+each part of the daslang API with a runnable example, and lists every bound C function, id,
+struct and enum. `manage.sh gen-docs` regenerates it from the built module. The examples are in
+`docs/gen/snippets`, and the explanations are in `docs/gen/cheatsheet_notes.das`.
+
 ## What you get
 
 **`require flecs`: the generated C API.** About 540 flecs functions with their C names and signatures
@@ -201,6 +206,7 @@ and, for `gen` only, libclang resource headers (default `C:/Programs/libClang`).
 manage.sh build        # or manage.bat build: fetches flecs v4.2.0, builds _build/Release/dasModuleFlecsGen.shared_module
 manage.sh test         # dastest over tests/
 manage.sh run [file]   # default dasFlecs/examples/hello_flecs.das
+manage.sh gen-docs     # check docs/gen/snippets, regenerate docs/cheatsheet.html (--check: fail if out of date)
 ```
 
 Scripts load the module with `daslang -load_module <this folder> script.das`. The `.das_module`

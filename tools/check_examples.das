@@ -3,7 +3,9 @@ options gen2
 // Runs every example under dasFlecs/examples/<category>/ and compares its output with the
 // "// Output:" comment block at the end of the file (copied from the flecs C example).
 //
-//   daslang tools/check_examples.das -- [--root <dasFlecs repo>] [--daslang <daslang.exe>] [filter]
+//   daslang tools/check_examples.das -- [--root <dasFlecs repo>] [--daslang <daslang.exe>] [--dir <folder>] [filter]
+//
+// --dir checks every .das file under <folder> instead (docs/gen/snippets uses it).
 //
 // Markers an example may carry in a comment line:
 //   // example: no-run           do not run (servers, endless loops); only compile-checked
@@ -94,6 +96,7 @@ def main() {
     var root = "."
     var daslang_exe = normalize_path(get_command_line_arguments()[0])
     var filter = ""
+    var only_dir = ""
     var after_dashdash = false
     var i = 0
     while (i < length(args)) {
@@ -103,6 +106,9 @@ def main() {
         } elif (after_dashdash) {
             if (a == "--root" && i + 1 < length(args)) {
                 root = normalize_path(args[i + 1])
+                i ++
+            } elif (a == "--dir" && i + 1 < length(args)) {
+                only_dir = normalize_path(args[i + 1])
                 i ++
             } elif (a == "--daslang" && i + 1 < length(args)) {
                 daslang_exe = normalize_path(args[i + 1])
@@ -115,13 +121,17 @@ def main() {
     }
     var files : array<string>
     var categories : array<string>
-    let examples_dir = "{root}/dasFlecs/examples"
-    dir(examples_dir) $(n) {
-        if (n != "." && n != "..") {
-            categories |> push(n)
+    let examples_dir = empty(only_dir) ? "{root}/dasFlecs/examples" : only_dir
+    if (empty(only_dir)) {
+        dir(examples_dir) $(n) {
+            if (n != "." && n != "..") {
+                categories |> push(n)
+            }
         }
+        sort(categories)
+    } else {
+        collect(examples_dir, files)
     }
-    sort(categories)
     for (c in categories) {
         var st : FStat
         if (stat("{examples_dir}/{c}", st) && st.is_dir) {
